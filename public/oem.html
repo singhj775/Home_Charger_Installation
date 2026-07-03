@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OEM Panel | HOME CHARGER INSTALLATION PORTAL</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar">
+    <div class="brand">
+      <button class="hamburger" onclick="toggleSidebar()">&#9776;</button>
+      <img src="assets/logo.svg" width="40" alt="logo">
+      <h3>HOME CHARGER<br>INSTALLATION PORTAL</h3>
+    </div>
+    <a onclick="show('dashboard')">📊 Dashboard</a>
+    <a onclick="show('addDealer')">➕ Add Dealer</a>
+    <a onclick="show('importDealers')">📥 Import Dealers</a>
+    <a onclick="show('addOrder')">🧾 Add Order</a>
+    <a onclick="show('viewOrder')">📋 View Orders</a>
+    <a onclick="show('addVehicle')">🚗 Add Vehicle Model</a>
+    <a onclick="show('settings')">⚙️ Settings (Dealers)</a>
+    <a onclick="show('gsheets')">🟢 Google Sheets</a>
+    <a onclick="show('reports')">📤 Logs & Export</a>
+    <a onclick="logout()">🚪 Logout</a>
+  </nav>
+  <main class="main">
+      <button class="nav-toggle" onclick="toggleSidebar()">☰</button>  <!-- 👈 add this -->
+
+
+    <section id="dashboard" class="panel slide-up">
+      <h2>Live Dashboard</h2>
+      <div class="dash-toolbar">
+        <button class="primary" onclick="downloadAuth('/reports/export/orders','orders_report.csv')">⬇️ Export CSV</button>
+        <button class="primary" onclick="exportDashboardPDF()">📄 Export PDF</button>
+        <button class="primary" onclick="syncSheets()">🟢 Sync Google Sheet</button>
+        <button class="primary" onclick="loadDashboard()">🔄 Refresh</button>
+        <span id="lastUpdated" class="last-updated"></span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><h3>Total Orders</h3><div class="num" id="kpiOrders">0</div></div>
+        <div class="kpi"><h3>Dealers</h3><div class="num" id="kpiDealers">0</div></div>
+        <div class="kpi"><h3>Vehicle Models</h3><div class="num" id="kpiModels">0</div></div>
+        <div class="kpi"><h3>Cancelled</h3><div class="num" id="kpiCancelled">0</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box"><h3>Orders (last 14 days)</h3><canvas id="chartDay"></canvas></div>
+        <div class="chart-box"><h3>Orders by Dealer (top 10)</h3><canvas id="chartDealer"></canvas></div>
+        <div class="chart-box"><h3>Orders by Vehicle Model</h3><canvas id="chartModel"></canvas></div>
+        <div class="chart-box"><h3>Order Status</h3><canvas id="chartStatus"></canvas></div>
+      </div>
+    </section>
+
+    <section id="addDealer" class="panel hidden">
+      <h2>Add Dealer</h2>
+      <div class="form-row"><label>Dealer Name</label><input id="d_name" placeholder="Dealer name"></div>
+      <div class="form-row"><label>Mobile Number</label><input id="d_mobile" placeholder="Mobile number"></div>
+      <div class="form-row"><label>Alt. Mobile Number</label><input id="d_alt" placeholder="Alternate mobile"></div>
+      <div class="form-row"><label>City</label><input id="d_city" placeholder="City"></div>
+      <div class="form-row"><label>Address</label><textarea id="d_addr" placeholder="Address"></textarea></div>
+      <div class="form-row"><label>Pin Code</label><input id="d_pin" placeholder="Pin code"></div>
+      <div class="form-row"><label>Password</label><input id="d_pass" placeholder="Leave blank to auto-generate"></div>
+      <p class="hint">Leave blank to auto-generate (first 2 letters of name + last 2 digits of mobile).</p>
+      <div class="perm-row">
+        <label><input type="checkbox" id="p_view" checked> Can view orders</label>
+        <label><input type="checkbox" id="p_add" checked> Can add orders</label>
+        <label><input type="checkbox" id="p_cancel"> Can cancel orders</label>
+      </div>
+      <button class="primary" onclick="addDealer()">Save Dealer</button>
+    </section>
+
+    <section id="importDealers" class="panel hidden">
+      <h2>Import Dealers from Excel</h2>
+      <p class="hint">Expected columns: <b>name, mobile, alt_mobile, city, address, pincode</b></p>
+      <input type="file" id="importFile" accept=".xlsx,.xls">
+      <button class="primary" onclick="importDealers()">Import</button>
+      <div id="importResult"></div>
+    </section>
+
+    <section id="addOrder" class="panel hidden">
+      <h2>New Order</h2>
+      <!-- <div class="form-row"><label>City</label><input id="o_city" placeholder="City"></div> -->
+      <div class="form-row"><label>Dealer</label><select id="o_dealer" onchange="fillDealerMobile()"></select></div>
+      <div class="form-row"><label>Dealer Mobile</label><input id="o_dealer_mobile" placeholder="Auto" disabled></div>
+      <div class="form-row"><label>Customer Name</label><input id="o_cust" placeholder="Customer name"></div>
+      <div class="form-row"><label>Customer Mobile</label><input id="o_cmob" placeholder="Customer mobile"></div>
+      <div class="form-row"><label>Alt. Mobile</label><input id="o_alt" placeholder="Alternate mobile"></div>
+      <div class="form-row"><label>Pin Code</label><input id="o_pin" placeholder="Pin code" oninput="fetchCityByPin(this.value, document.getElementById('o_ccity'))"></div>
+      <div class="form-row"><label>City (auto)</label><input id="o_ccity" placeholder="Auto from pin"></div>
+      <div class="form-row"><label>Customer Address</label><textarea id="o_addr" placeholder="Customer address"></textarea></div>
+      <div class="form-row"><label>Chassis Number</label>
+        <div class="chassis-blocks">
+          <input id="ch0" maxlength="1" inputmode="numeric">
+          <input id="ch1" maxlength="1" inputmode="numeric">
+          <input id="ch2" maxlength="1" inputmode="numeric">
+          <input id="ch3" maxlength="1" inputmode="numeric">
+          <input id="ch4" maxlength="1" inputmode="numeric">
+        </div>
+      </div>
+      <div class="form-row"><label>Charger Number</label><input id="o_charger" placeholder="Charger number"></div>
+      <div class="form-row"><label>Vehicle Model</label><select id="o_model"></select></div>
+      <button class="primary" onclick="createOrder()">Save Order</button>
+      <button class="ghost" onclick="clearOrderForm()">Clear</button>
+    </section>
+
+    <section id="viewOrder" class="panel hidden"><h2>All Orders</h2><div id="ordersTable"></div></section>
+
+    <section id="addVehicle" class="panel hidden">
+      <h2>Add Vehicle Model</h2>
+      <div class="form-row"><label>Model Name</label><input id="v_name" placeholder="Vehicle model name"></div>
+      <button class="primary" onclick="addVehicle()">Save</button>
+    </section>
+
+    <section id="settings" class="panel hidden"><h2>Dealer Settings</h2><div id="dealersTable"></div></section>
+
+    <section id="gsheets" class="panel hidden">
+      <h2>Google Sheets Integration</h2>
+      <p class="hint">Requires a configured service account (see README.md). Share your target Google Sheet with the service account email.</p>
+      <button class="primary" onclick="syncSheets()">Sync Now</button>
+      <div id="gsResult"></div>
+    </section>
+
+    <section id="reports" class="panel hidden">
+      <h2>Logs &amp; Export</h2>
+      <div class="role-grid export-grid">
+        <button class="primary" onclick="downloadAuth('/reports/export/logs','logs.csv')">Export Logs</button>
+        <button class="primary" onclick="downloadAuth('/reports/export/orders','orders.csv')">Export Orders</button>
+        <button class="primary" onclick="downloadAuth('/reports/export/dealers','dealers.csv')">Export Dealers</button>
+        <button class="primary" onclick="downloadAuth('/reports/export/vehicles','vehicles.csv')">Vehicle Models</button>
+        <button class="primary" onclick="downloadAuth('/reports/export/chassis','chassis.csv')">Chassis List</button>
+        <button class="primary" onclick="downloadAuth('/reports/export/customers','customers.csv')">Customers List</button>
+      </div>
+      <h3 style="margin-top:20px">Audit Log</h3>
+      <div id="logsTable"></div>
+    </section>
+
+  </main>
+</div>
+<script src="js/common.js"></script>
+<script src="js/oem.js"></script>
+</body>
+</html>

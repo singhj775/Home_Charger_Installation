@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dealer Panel | HOME CHARGER INSTALLATION PORTAL</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar">
+    <div class="brand">
+      <button class="hamburger" onclick="toggleSidebar()">&#9776;</button>
+      <img src="assets/logo.svg" width="40" alt="logo">
+      <h3>HOME CHARGER<br>INSTALLATION PORTAL</h3>
+    </div>
+    <a onclick="show('addOrder')">🧾 Add Order</a>
+    <a onclick="show('myOrders')">📋 My Orders</a>
+    <a onclick="changePassword()">🔑 Change Password</a>
+    <a onclick="logout()">🚪 Logout</a>
+  </nav>
+  <main class="main">
+
+    <section id="addOrder" class="panel slide-up">
+      <h2>New Order</h2>
+      <div class="form-row"><label>Customer Name</label><input id="o_cust" placeholder="Customer name"></div>
+      <div class="form-row"><label>Customer Mobile Number</label><input id="o_cmob" placeholder="Customer mobile"></div>
+      <div class="form-row"><label>Alt. Mobile Number</label><input id="o_alt" placeholder="Alternate mobile"></div>
+      <div class="form-row"><label>Pin Code</label><input id="o_pin" placeholder="Pin code" oninput="fetchCityByPin(this.value, document.getElementById('o_ccity'))"></div>
+      <div class="form-row"><label>City (auto from pin)</label><input id="o_ccity" placeholder="Auto from pin"></div>
+      <div class="form-row"><label>Customer Address</label><textarea id="o_addr" placeholder="Customer address"></textarea></div>
+      <div class="form-row"><label>Chassis Number</label>
+        <div class="chassis-blocks">
+          <input id="ch0" maxlength="1" inputmode="numeric">
+          <input id="ch1" maxlength="1" inputmode="numeric">
+          <input id="ch2" maxlength="1" inputmode="numeric">
+          <input id="ch3" maxlength="1" inputmode="numeric">
+          <input id="ch4" maxlength="1" inputmode="numeric">
+        </div>
+      </div>
+      <div class="form-row"><label>Charger Number</label><input id="o_charger" placeholder="Charger number"></div>
+      <div class="form-row"><label>Vehicle Model</label><select id="o_model"></select></div>
+      <button class="primary" onclick="createOrder()">Save Order</button>
+      <button class="ghost" onclick="clearOrderForm()">Clear</button>
+    </section>
+
+    <section id="myOrders" class="panel hidden"><h2>My Orders</h2><div id="myOrders"></div></section>
+
+  </main>
+</div>
+<script src="js/common.js"></script>
+<script src="js/dealer.js"></script>
+</body>
+</html>
