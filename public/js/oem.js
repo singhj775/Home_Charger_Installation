@@ -181,10 +181,10 @@ async function loadDealersTable() {
       <b>${x.name}</b> — ${x.dealer_id} | ${x.mobile} | ${x.city || ''}
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="danger" onclick="delDealer('${x.dealer_id}')">Delete</button>
-        <button onclick="blockDealer('${x.dealer_id}',true)">Block</button>
-        <button onclick="blockDealer('${x.dealer_id}',false)">Unblock</button>
-        <button onclick="makeAdmin('${x.dealer_id}')">Grant Admin</button>
-        <button onclick="resetDealerPassword('${x.dealer_id}')">Change Password</button>
+        <button class="danger" onclick="blockDealer('${x.dealer_id}',true)">Block</button>
+        <button class="danger" onclick="blockDealer('${x.dealer_id}',false)">Unblock</button>
+        <button class="danger" onclick="makeAdmin('${x.dealer_id}')">Grant Admin</button>
+        <button class="danger" onclick="resetDealerPassword('${x.dealer_id}')">Change Password</button>
 
       </div>
     </div>`).join('');
